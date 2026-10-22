@@ -1,0 +1,12 @@
+med_inventory:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'postgres') }}"
+      port: "{{ env_var('POSTGRES_PORT', '5432') | as_number }}"
+      user: "{{ env_var('POSTGRES_USER', 'meduser') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD', 'medpass_dev_change_me') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'medinventory') }}"
+      schema: public
+      threads: 4

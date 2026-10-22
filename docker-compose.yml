@@ -1,0 +1,94 @@
+name: med-inventory-dwh
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: med_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-meduser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medpass_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-medinventory}
+      TZ: ${TZ:-UTC}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-meduser} -d ${POSTGRES_DB:-medinventory}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  prefect:
+    build:
+      context: .
+      dockerfile: infra/etl/Dockerfile
+    container_name: med_prefect
+    restart: unless-stopped
+    command: ["prefect", "server", "start", "--host", "0.0.0.0", "--port", "4200"]
+    environment:
+      PREFECT_SERVER_API_HOST: 0.0.0.0
+      TZ: ${TZ:-UTC}
+    ports:
+      - "4200:4200"
+    volumes:
+      - prefect_data:/root/.prefect
+      - ./pipelines:/app/pipelines
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:4200/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  etl:
+    build:
+      context: .
+      dockerfile: infra/etl/Dockerfile
+    container_name: med_etl
+    restart: unless-stopped
+    command: ["sleep", "infinity"]
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-meduser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medpass_dev_change_me}
+      POSTGRES_DB: ${POSTGRES_DB:-medinventory}
+      DBT_PROFILES_DIR: /app/dbt_project
+      PREFECT_API_URL: http://prefect:4200/api
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ./dbt_project:/app/dbt_project
+      - ./pipelines:/app/pipelines
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      prefect:
+        condition: service_healthy
+
+  metabase:
+    image: metabase/metabase:v0.53.7
+    container_name: med_metabase
+    restart: unless-stopped
+    environment:
+      MB_DB_FILE: /metabase.db/metabase.db
+      TZ: ${TZ:-UTC}
+    ports:
+      - "3000:3000"
+    volumes:
+      - metabase_data:/metabase.db
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  prefect_data:
+  metabase_data:
