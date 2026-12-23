@@ -15,6 +15,9 @@ help:
 	@echo "make dbt-test   - run quality tests"
 	@echo "make dbt-docs   - generate documentation dbt"
 	@echo "make smoke      - check the integrity of the infrastructure"
+	@echo "make gen-init   - generate historical data (Initial Load)"
+	@echo "make gen-daily  - generate data for yesterday (Incremental Load)"
+	@echo "make gen-force  - force regenerate historical data"
 
 init:
 	@test -f .env || cp .env.example .env
@@ -57,5 +60,26 @@ smoke:
 	@echo ">>> Tables RAW:"
 	$(COMPOSE) exec postgres psql -U $${POSTGRES_USER:-meduser} -d $${POSTGRES_DB:-medinventory} \
 	  -c "SELECT table_name FROM information_schema.tables WHERE table_schema='raw' ORDER BY 1;"
+	@echo ">>> Generated data file:"
+	@test -f data/stock_report.csv && echo "✅ data/stock_report.csv exists" || echo "❌ data/stock_report.csv not found"
+	@test -f data/stock_report.csv && wc -l data/stock_report.csv | awk '{print "   Lines: " $$1}' || true
 	@echo ">>> dbt connection:"
 	$(MAKE) dbt-debug
+
+# =============================================================================
+# Data Generator Commands
+# =============================================================================
+
+.PHONY: gen-init gen-daily gen-force
+
+gen-init: ## Generate historical data (Initial Load, 365 days)
+	$(COMPOSE) run --rm data-generator \
+		python generate_data.py --mode init --days 365 --seed 42
+
+gen-daily: ## Generate data for yesterday (Incremental Load)
+	$(COMPOSE) run --rm data-generator \
+		python generate_data.py --mode daily
+
+gen-force: ## Force regenerate historical data (overwrites existing)
+	$(COMPOSE) run --rm data-generator \
+		python generate_data.py --mode init --days 365 --seed 42 --force

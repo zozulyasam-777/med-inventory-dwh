@@ -1,0 +1,16 @@
+# data-generator/Dockerfile
+# Use official Python 3.11 slim image
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Installing dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# copy code
+COPY . .
+
+# Default entry point
+ENTRYPOINT ["python", "generate_data.py"]
+CMD ["--mode", "daily"]

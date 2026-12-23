@@ -73,6 +73,19 @@ services:
       prefect:
         condition: service_healthy
 
+  data-generator:
+    build:
+      context: ./pipelines/data-generator
+      dockerfile: Dockerfile
+    container_name: med_data_generator
+    restart: "no"
+    volumes:
+      - ./data:/app/data
+    environment:
+      PYTHONUNBUFFERED: "1"
+    profiles:
+      - tools
+
   metabase:
     image: metabase/metabase:v0.53.7
     container_name: med_metabase
@@ -81,7 +94,7 @@ services:
       MB_DB_FILE: /metabase.db/metabase.db
       TZ: ${TZ:-UTC}
     ports:
-      - "3000:3000"
+      - "3005:3000"
     volumes:
       - metabase_data:/metabase.db
     depends_on:
