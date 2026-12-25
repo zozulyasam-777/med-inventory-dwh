@@ -60,26 +60,28 @@ smoke:
 	@echo ">>> Tables RAW:"
 	$(COMPOSE) exec postgres psql -U $${POSTGRES_USER:-meduser} -d $${POSTGRES_DB:-medinventory} \
 	  -c "SELECT table_name FROM information_schema.tables WHERE table_schema='raw' ORDER BY 1;"
-	@echo ">>> Generated data file:"
-	@test -f data/stock_report.csv && echo "✅ data/stock_report.csv exists" || echo "❌ data/stock_report.csv not found"
-	@test -f data/stock_report.csv && wc -l data/stock_report.csv | awk '{print "   Lines: " $$1}' || true
+	@echo ">>> Generated data files:"
+	@test -f data/stock_snapshot_init.csv && echo "✅ data/stock_snapshot_init.csv exists" || echo "❌ data/stock_snapshot_init.csv not found"
+	@test -f data/stock_movements_init.csv && echo "✅ data/stock_movements_init.csv exists" || echo "❌ data/stock_movements_init.csv not found"
 	@echo ">>> dbt connection:"
 	$(MAKE) dbt-debug
 
 # =============================================================================
 # Data Generator Commands
 # =============================================================================
+.PHONY: gen-init gen-daily gen-dirty
 
-.PHONY: gen-init gen-daily gen-force
-
-gen-init: ## Generate historical data (Initial Load, 365 days)
+gen-init:
+	@echo ">>> Generating historical data (Initial Load)..."
 	$(COMPOSE) run --rm data-generator \
-		python generate_data.py --mode init --days 365 --seed 42
+		--mode init --days 365 --seed 42
 
-gen-daily: ## Generate data for yesterday (Incremental Load)
+gen-daily:
+	@echo ">>> Generating data for yesterday (Incremental Load)..."
 	$(COMPOSE) run --rm data-generator \
-		python generate_data.py --mode daily
+		--mode daily
 
-gen-force: ## Force regenerate historical data (overwrites existing)
+gen-dirty:
+	@echo ">>> Generating historical data WITH intentional errors (for dbt cleaning demo)..."
 	$(COMPOSE) run --rm data-generator \
-		python generate_data.py --mode init --days 365 --seed 42 --force
+		--mode init --days 365 --seed 42 --dirty

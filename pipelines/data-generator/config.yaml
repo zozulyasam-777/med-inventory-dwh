@@ -1,37 +1,50 @@
-# data-generator/config.yaml
 # Configuration file for synthetic data generation
-# All business logic parameters are defined here
-general:
-  warehouses: [1, 2, 3]
-  operation_types: ["out", "in"]
-  operation_weights: {"out": 0.85, "in": 0.15}  # 85% consumption, 15% replenishment
+# All business logic parameters are defined here.
+# Data values are in Russian for realism, comments in English for the portfolio.
+
+warehouses:
+  - name: "Центральный склад"
+    weight: 0.60
+  - name: "Хирургия"
+    weight: 0.25
+  - name: "Поликлиника"
+    weight: 0.15
+
+operation_weights:
+  out: 0.85
+  in: 0.15
+
+# Inbound order parameters (when replenishment happens)
+inbound_order:
+  min_quantity: 10
+  max_quantity: 50
 
 drugs:
   - name: "Инсулин"
     category: "хронические"
     base_quantity: 15
-    trend_slope_per_year: 2.5 # Growth of 2.5 units per year
+    trend_slope_per_year: 2.5
     seasonality:
-      amplitude: 2.0 # Weak seasonality
-      peak_month: 1 # Peak in January
-    noise_std: 3.0  # Standard deviation of noise
+      amplitude: 2.0
+      peak_month: 1
+    noise_std: 3.0
 
   - name: "Парацетамол"
     category: "симптоматические"
     base_quantity: 30
     trend_slope_per_year: 0.0
     seasonality:
-      amplitude: 25.0  # Strong seasonality
-      peak_month: 1 # Peak in January (winter)
+      amplitude: 25.0
+      peak_month: 1
     noise_std: 8.0
 
   - name: "Амоксициллин"
     category: "антибиотики"
     base_quantity: 20
-    trend_slope_per_year: 1.5 # Slight growth
+    trend_slope_per_year: 1.5
     seasonality:
-      amplitude: 12.0 # Medium seasonality
-      peak_month: 10 # Peak in October (autumn)
+      amplitude: 12.0
+      peak_month: 10
     noise_std: 5.0
 
   - name: "Аспирин"
@@ -46,13 +59,13 @@ drugs:
   - name: "Новопассит"
     category: "седативные"
     base_quantity: 10
-    trend_slope_per_year: 1.0 # Decline (replacement by analogs)
+    trend_slope_per_year: 1.0
     seasonality:
       amplitude: 3.0
       peak_month: 12
     noise_std: 2.5
 
-# Global correlations and anomalies
 correlations:
-  flu_season_multiplier: 1.4 # Multiplier for winter months (Dec, Jan, Feb)
+  flu_season_multiplier: 1.4
+  flu_season_months: [12, 1, 2] # December, January, February
   flu_season_drugs: ["Парацетамол", "Амоксициллин"]
