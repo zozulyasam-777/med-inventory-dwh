@@ -1,0 +1,129 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Raw layer — data as-is from source systems"
+    schema: raw
+    tables:
+      - name: stock_snapshot
+        description: "Daily inventory snapshots (raw TEXT fields)"
+        columns:
+          - name: snapshot_date_raw
+            description: "Snapshot date as text"
+          - name: drug_name_raw
+            description: "Drug name as text (may contain typos)"
+          - name: warehouse_name_raw
+            description: "Warehouse name as text"
+          - name: quantity_raw
+            description: "Quantity as text (may contain 'Н/Д')"
+      
+      - name: stock_movement
+        description: "Stock movements - inbound and outbound"
+        columns:
+          - name: movement_date_raw
+            description: "Movement date as text"
+          - name: drug_name_raw
+            description: "Drug name as text"
+          - name: warehouse_name_raw
+            description: "Warehouse name as text"
+          - name: movement_type_raw
+            description: "Movement type: 'in' or 'out'"
+          - name: quantity_raw
+            description: "Quantity as text (may contain 'Н/Д')"
+      
+      - name: ingestion_log
+        description: "Audit log of all data loads"
+
+models:
+  - name: stg_drugs
+    description: "Normalized drug reference — cleaned and deduplicated"
+    columns:
+      - name: drug_id
+        description: "Surrogate key (hash of drug_name)"
+        tests:
+          - unique
+          - not_null
+      - name: drug_name
+        description: "Normalized drug name"
+        tests:
+          - unique
+          - not_null
+  - name: stg_warehouses
+    description: "Normalized warehouse reference — cleaned and deduplicated"
+    columns:
+      - name: warehouse_id
+        description: "Surrogate key (hash of warehouse_name)"
+        tests:
+          - unique
+          - not_null
+      - name: warehouse_name
+        description: "Normalized warehouse name"
+        tests:
+          - unique
+          - not_null
+  - name: stg_stock_snapshot
+    description: "Cleaned daily inventory snapshots with proper types and foreign keys"
+    columns:
+      - name: snapshot_id
+        description: "Primary key from raw layer"
+        tests:
+          - unique
+          - not_null
+      - name: snapshot_date
+        description: "Snapshot date (converted from TEXT)"
+        tests:
+          - not_null
+      - name: drug_id
+        description: "Foreign key to stg_drugs"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_drugs')
+              field: drug_id
+      - name: warehouse_id
+        description: "Foreign key to stg_warehouses"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_warehouses')
+              field: warehouse_id
+      - name: quantity
+        description: "Stock quantity (converted from TEXT, rejected if invalid)"
+        tests:
+          - not_null
+  - name: stg_stock_movement
+    description: "Cleaned stock movements with proper types, normalized movement_type, and filtered invalid rows"
+    columns:
+      - name: movement_id
+        description: "Surrogate key (hash of id + date + drug + warehouse + type)"
+        tests:
+          - unique
+          - not_null
+      - name: movement_date
+        description: "Movement date (converted from TEXT)"
+        tests:
+          - not_null
+      - name: drug_id
+        description: "Foreign key to stg_drugs"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_drugs')
+              field: drug_id
+      - name: warehouse_id
+        description: "Foreign key to stg_warehouses"
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_warehouses')
+              field: warehouse_id
+      - name: movement_type
+        description: "Movement type: IN or OUT (normalized to uppercase)"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['IN', 'OUT']
+      - name: quantity
+        description: "Movement quantity (converted from TEXT, rejected if invalid or <= 0)"
+        tests:
+          - not_null

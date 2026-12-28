@@ -1,0 +1,24 @@
+version: 2
+
+models:
+  - name: mart_reconciliation
+    description: "Daily stock reconciliation — compares calculated vs actual closing stock"
+    columns:
+      - name: report_date
+        description: "Date of reconciliation"
+        tests:
+          - not_null
+      - name: drug_id
+        description: "Foreign key to stg_drugs"
+        tests:
+          - not_null
+      - name: warehouse_id
+        description: "Foreign key to stg_warehouses"
+        tests:
+          - not_null
+      - name: status
+        description: "Discrepancy severity: OK / WARNING / CRITICAL / NO_DATA"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['OK', 'WARNING', 'CRITICAL', 'NO_DATA']
