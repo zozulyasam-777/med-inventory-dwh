@@ -22,3 +22,22 @@ models:
           - not_null
           - accepted_values:
               values: ['OK', 'WARNING', 'CRITICAL', 'NO_DATA']
+  - name: mart_demand_and_coverage
+    description: "Demand analysis and inventory coverage — actionable insights for warehouse management"
+    columns:
+      - name: drug_id
+        description: "Foreign key to stg_drugs"
+        tests:
+          - not_null
+      - name: warehouse_id
+        description: "Foreign key to stg_warehouses"
+        tests:
+          - not_null
+      - name: coverage_status
+        description: "Inventory status: CRITICAL / LOW / OK / OVERSTOCK / NO_DATA"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['CRITICAL', 'LOW', 'OK', 'OVERSTOCK', 'NO_DATA']
+      - name: days_of_supply
+        description: "How many days current stock will last (NULL if no demand)"

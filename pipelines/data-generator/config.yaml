@@ -14,10 +14,10 @@ operation_weights:
   out: 0.85
   in: 0.15
 
-# Inbound order parameters (when replenishment happens)
+# Inbound order size depends on drug base_quantity
 inbound_order:
-  min_quantity: 10
-  max_quantity: 50
+  min_multiplier: 1.0  # min = base_quantity * 1.0
+  max_multiplier: 2.5  # max = base_quantity * 2.5
 
 drugs:
   - name: "Инсулин"

@@ -60,7 +60,8 @@ def generate_daily_movements(date, is_dirty=False):
         seasonal_factor = get_seasonal_factor(date, drug)
         flu_factor = get_flu_season_factor(date, drug["name"])
         
-        expected_daily_out = max(1, int(drug["base_quantity"] * trend_factor * seasonal_factor * flu_factor))
+        # Daily demand is ~25% of base quantity to balance with inbound
+        expected_daily_out = max(1, int(drug["base_quantity"] * 0.25 * trend_factor * seasonal_factor * flu_factor))
         
         # Add Gaussian noise
         actual_out = int(np.random.normal(expected_daily_out, drug["noise_std"]))
@@ -77,11 +78,11 @@ def generate_daily_movements(date, is_dirty=False):
                 "invoice_number": "",
                 "recipient": "Внутреннее подразделение"
             })
-        # Simulate occasional inbound deliveries
+        # Simulate occasional inbound deliveries (size depends on drug)
         if random.random() < config["operation_weights"]["in"]:
             inbound_qty = random.randint(
-                config["inbound_order"]["min_quantity"],
-                config["inbound_order"]["max_quantity"]
+                int(drug["base_quantity"] * config["inbound_order"]["min_multiplier"]),
+                int(drug["base_quantity"] * config["inbound_order"]["max_multiplier"])
             )
             movements.append({
                 "movement_date": date.strftime("%Y-%m-%d"),
